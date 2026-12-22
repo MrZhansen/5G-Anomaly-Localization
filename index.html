@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>基于多变量时间序列的5G无线通信异常区间定位方法研究 · 詹林</title>
+  <meta
+    name="description"
+    content="北京交通大学通信工程本科毕业设计。通过交互式合成信号，探索异常起止位置对时间序列定位误差的影响。"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      scroll-behavior: smooth;
+      --ink: #102f34;
+      --green: #006b65;
+      --orange: #c54c27;
+      --line: #ccdad6;
+    }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #f7f9f5;
+      font:
+        16px/1.8 Arial,
+        "Microsoft Yahei",
+        sans-serif;
+    }
+    main,
+    header,
+    footer {
+      width: min(1160px, 90%);
+      margin: auto;
+    }
+    header,
+    nav,
+    footer,
+    .row,
+    .brand,
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 22px;
+    }
+    header {
+      height: 80px;
+      border-bottom: 1px solid var(--line);
+    }
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+    a:hover {
+      color: var(--orange);
+    }
+    nav,
+    footer,
+    .controls {
+      font-size: 14px;
+    }
+    .brand {
+      font-size: 19px;
+      font-weight: bold;
+      gap: 10px;
+      letter-spacing: -0.4px;
+    }
+    .brand svg {
+      width: 38px;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: 53% 47%;
+      align-items: center;
+      padding: 70px 0 76px;
+    }
+    small,
+    .mono {
+      font:
+        13px/1.6 "Courier New",
+        monospace;
+      color: var(--green);
+      letter-spacing: 1px;
+      font-weight: bold;
+    }
+    small:before {
+      content: "";
+      display: inline-block;
+      width: 25px;
+      height: 2px;
+      background: currentColor;
+      vertical-align: middle;
+      margin-right: 12px;
+    }
+    h1 {
+      font-size: clamp(34px, 3.7vw, 50px);
+      line-height: 1.38;
+      letter-spacing: -1px;
+      margin: 22px 0;
+    }
+    h1 span {
+      color: var(--green);
+    }
+    p {
+      color: #486064;
+      margin: 12px 0 23px;
+    }
+    .hero p {
+      max-width: 480px;
+    }
+    .by {
+      font-size: 14px;
+      margin: 22px 0 30px;
+    }
+    .by b {
+      font-size: 17px;
+      margin-right: 18px;
+    }
+    .btn {
+      background: var(--green);
+      color: white;
+      padding: 12px 22px;
+      border-radius: 7px;
+      font-size: 15px;
+      display: inline-block;
+    }
+    .btn:hover {
+      background: #104847;
+      color: white;
+    }
+    .link {
+      margin-left: 22px;
+      font-size: 15px;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+    }
+    figure {
+      margin: 0;
+    }
+    figcaption {
+      text-align: center;
+      color: #627877;
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+    section {
+      border-top: 1px solid var(--line);
+      padding: 48px 0;
+      scroll-margin-top: 10px;
+    }
+    h2 {
+      margin: 5px 0 18px;
+      font-size: 30px;
+    }
+    h3 {
+      margin: 12px 0 5px;
+    }
+    .tag {
+      border: 1px solid #edc9b9;
+      background: #fff4eb;
+      border-radius: 20px;
+      padding: 3px 13px;
+      color: #a13d1d;
+      font-size: 13px;
+    }
+    .panel {
+      padding: 26px 30px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+    .controls {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .switch {
+      display: flex;
+      gap: 2px;
+      background: #edf3f0;
+      padding: 4px;
+      border-radius: 8px;
+    }
+    button {
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 5px;
+      color: var(--ink);
+      font-weight: bold;
+    }
+    button[aria-pressed="true"] {
+      background: var(--green);
+      color: white;
+    }
+    button:hover {
+      background: #dce9e6;
+    }
+    .key {
+      display: inline-block;
+      width: 13px;
+      height: 10px;
+      margin-right: 6px;
+      background: #c9e6df;
+    }
+    .pred {
+      background: #f8d3be;
+      margin-left: 15px;
+    }
+    #graph {
+      height: 272px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--line);
+      padding-top: 20px;
+      gap: 20px;
+    }
+    .metrics div {
+      font-size: 13px;
+      color: #4b6567;
+    }
+    .metrics strong {
+      display: block;
+      font: bold 25px/1.6 monospace;
+      color: var(--ink);
+    }
+    label {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input {
+      accent-color: var(--orange);
+      width: clamp(138px, 18vw, 250px);
+    }
+    output {
+      min-width: 24px;
+      color: var(--orange);
+    }
+    .sliders {
+      margin-bottom: 20px;
+    }
+    .note,
+    footer {
+      font-size: 13px;
+      color: #506668;
+    }
+    article {
+      border-top: 2px solid var(--green);
+      padding-top: 18px;
+    }
+    article p {
+      font-size: 15px;
+    }
+    footer {
+      padding: 24px 0 40px;
+      border-top: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    @media (max-width: 850px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 40px 0;
+      }
+      .hero figure {
+        max-width: 530px;
+        width: 100%;
+        margin: auto;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .metrics {
+        grid-template-columns: 1fr 1fr;
+      }
+      .panel {
+        padding: 16px;
+      }
+      nav {
+        gap: 12px;
+      }
+      nav a:last-child {
+        display: none;
+      }
+      .row {
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      h2 {
+        font-size: 24px;
+        margin-bottom: 9px;
+      }
+      .row {
+        margin-bottom: 15px;
+      }
+      h1 {
+        font-size: clamp(23px, 6.9vw, 40px);
+      }
+      section {
+        padding: 30px 0;
+      }
+      .brand {
+        font-size: 16px;
+      }
+      .brand svg {
+        width: 28px;
+      }
+      header {
+        height: 65px;
+      }
+      .sliders label {
+        width: 100%;
+      }
+      input {
+        flex: 1;
+      }
+      button {
+        padding: 7px 10px;
+      }
+      .metrics strong {
+        font-size: 21px;
+      }
+      .hero p {
+        font-size: 15px;
+      }
+      .by {
+        font-size: 12px;
+      }
+      .link {
+        margin-left: 12px;
+      }
+    }
+
+    h1 {
+      font-size: clamp(32px, 3.5vw, 50px);
+      text-wrap: balance;
+    }
+    .hero {
+      padding: 58px 0 66px;
+    }
+    .hero p {
+      max-width: 30em;
+      text-wrap: pretty;
+    }
+    figure {
+      position: relative;
+    }
+    #motion {
+      display: block;
+      margin: 10px auto 0;
+      font-size: 12px;
+      font-weight: normal;
+      border: 1px solid var(--line);
+      padding: 5px 12px;
+      border-radius: 30px;
+      background: transparent;
+    }
+    #motion:hover {
+      background: #e4efe9;
+    }
+    .project {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 5px 13px;
+    }
+    button {
+      font: inherit;
+      line-height: 1.5;
+    }
+    .presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      border-top: 1px solid var(--line);
+      padding: 18px 0 8px;
+      font-size: 14px;
+    }
+    .presets button,
+    #reset {
+      color: var(--green);
+      border: 1px solid var(--line);
+    }
+    .presets span {
+      margin-right: 12px;
+      color: #486064;
+    }
+    .metrics {
+      grid-template-columns: repeat(5, 1fr);
+    }
+    .metrics strong {
+      font-variant-numeric: tabular-nums;
+    }
+    .metrics div:nth-child(n + 4) strong {
+      color: var(--green);
+    }
+    #readout {
+      font-size: 15px;
+      color: var(--green);
+      margin: 10px 0 0;
+      line-height: 1.9;
+    }
+    .note {
+      font-size: 14px;
+      max-width: 66em;
+      margin: 15px 0 0;
+    }
+    .route {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 32px;
+      background: #10393b;
+      color: white;
+      padding: 30px;
+      border-radius: 14px;
+      text-align: center;
+    }
+    .route div {
+      flex: 1;
+      font-weight: 600;
+    }
+    .route sub {
+      display: block;
+      color: #bcddd7;
+      font-weight: normal;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .route i {
+      font-style: normal;
+      color: #94cfc5;
+    }
+    .heads span {
+      display: block;
+      background: #194e50;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin: 5px auto;
+      font-size: 14px;
+    }
+    .heads span + span {
+      color: #ffd0af;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      list-style: none;
+      padding: 0;
+      margin: 25px 0;
+    }
+    .steps li {
+      border-top: 2px solid var(--line);
+      position: relative;
+      padding-top: 18px;
+    }
+    .steps li:before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      left: 0;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #b0c6c3;
+    }
+    .steps li:first-child:before {
+      background: var(--green);
+    }
+    .steps li:nth-child(2):before {
+      background: var(--orange);
+      box-shadow: 0 0 0 5px #f9e6dd;
+    }
+    .steps span {
+      display: block;
+      font-size: 13px;
+      color: #52696b;
+    }
+    .steps li:first-child span {
+      color: var(--green);
+    }
+    .steps li:nth-child(2) span {
+      color: var(--orange);
+    }
+    #refs a {
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      color: var(--green);
+    }
+    #refs a:hover {
+      text-decoration: underline;
+    }
+    @media (max-width: 980px) {
+      .route {
+        padding: 20px 14px;
+        gap: 6px;
+        font-size: 14px;
+      }
+      .heads span {
+        padding: 6px;
+      }
+    }
+    @media (max-width: 850px) {
+      h1 {
+        font-size: clamp(21px, 6.8vw, 40px);
+      }
+      .hero {
+        padding: 35px 0;
+      }
+      .by {
+        margin: 16px 0 20px;
+      }
+      .hero figure {
+        margin-top: 30px;
+      }
+      nav a:last-child {
+        display: inline-block;
+      }
+      nav a:nth-child(3),
+      nav a:nth-child(4) {
+        display: none;
+      }
+      .project {
+        padding: 3px 8px;
+      }
+      .metrics {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .metrics strong {
+        font-size: 18px;
+      }
+      .route {
+        flex-direction: column;
+        gap: 9px;
+      }
+      .route i {
+        transform: rotate(90deg);
+      }
+      .route div {
+        width: 85%;
+      }
+      .steps {
+        grid-template-columns: 1fr 1fr;
+        gap: 25px 0;
+      }
+      .presets span {
+        width: 100%;
+      }
+      .presets {
+        font-size: 13px;
+      }
+      .presets button {
+        padding: 6px 8px;
+      }
+      .metrics div {
+        font-size: 12px;
+      }
+    }
+    @media (max-width: 600px) {
+      nav a:nth-child(2) {
+        display: none;
+      }
+      nav {
+        gap: 10px;
+        font-size: 13px;
+      }
+      header {
+        gap: 5px;
+      }
+      #refs .grid {
+        gap: 0;
+      }
+      .metrics {
+        grid-template-columns: 1fr 1fr;
+      }
+      .hero figure {
+        max-width: 375px;
+      }
+      .brand {
+        font-size: 15px;
+      }
+      .switch {
+        width: 100%;
+      }
+      .switch button {
+        flex: 1;
+      }
+      .key.pred {
+        margin-left: 8px;
+      }
+      .controls {
+        font-size: 13px;
+      }
+      .note {
+        font-size: 13px;
+      }
+      #readout {
+        font-size: 14px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+    }
+  </style>
+  <header id="top">
+    <a class="brand" href="#top"
+      ><svg viewBox="0 0 40 36" stroke="#006b65" stroke-width="3.5" stroke-linecap="round">
+        <path d="M3 16v4m7-10v16m7-23v30m7-21v12m7-17v22m7-14v6" /></svg
+      >5G Interval</a
+    >
+    <nav>
+      <a href="#demo">交互演示</a><a href="#method">研究方案</a><a href="#progress">研究进度</a
+      ><a href="#refs">项目资料</a
+      ><a class="project" href="https://github.com/MrZhansen/5G-Anomaly-Localization">GitHub ↗</a>
+    </nav>
+  </header>
+  <main>
+    <div class="hero">
+      <div>
+        <small>BJTU &nbsp; / &nbsp; 通信工程本科毕业设计</small>
+        <h1>基于多变量时间序列的<br />5G 无线通信<span>异常区间定位</span><br />方法研究</h1>
+        <p>
+          已知一段 5G
+          测量序列包含异常，怎样找出它从哪一刻开始、持续了多久？本课题拟结合多项通信指标，逐点识别异常状态，定位异常区间。
+        </p>
+        <div class="by"><b>詹林</b>北京交通大学　·　指导教师 陈一帅</div>
+        <a class="btn" href="#demo">体验区间定位　↓</a><a class="link" href="#method">查看研究方案 ↘</a>
+      </div>
+      <figure>
+        <canvas
+          id="wave"
+          width="1100"
+          height="850"
+          aria-label="多通道信号示意图，橙色部分为异常区间"
+        ></canvas>
+        <figcaption>多变量时序示意图　 /　橙色区域表示异常</figcaption>
+        <button id="motion" type="button">暂停动画</button>
+      </figure>
+    </div>
+    <section id="demo">
+      <div class="row">
+        <div>
+          <small>01 &nbsp; INTERACTIVE DEMO</small>
+          <h2>边界偏移会带来多大误差？</h2>
+        </div>
+        <span class="tag">合成示例 · 非实验结果</span>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <div class="switch">
+            <button aria-pressed="true">RSRP</button><button aria-pressed="false">SINR</button
+            ><button aria-pressed="false">吞吐量</button>
+          </div>
+          <div>
+            <i class="key"></i>参考区间 [43, 84]<i class="key pred"></i>模拟预测
+            <span id="interval"></span>
+          </div>
+        </div>
+        <canvas id="graph" aria-label="合成通信指标与参考区间、模拟预测区间对比"></canvas>
+        <div class="controls sliders">
+          <label
+            >预测起点<input id="start" type="range" min="1" max="128" value="49" /><output
+              >49</output
+            ></label
+          ><label
+            >预测终点<input id="end" type="range" min="1" max="128" value="91" /><output
+              >91</output
+            ></label
+          ><button id="reset">↺ 重置边界</button>
+        </div>
+        <div class="presets">
+          <span>试试不同的预测</span><button data-pair="43,84">完全重合</button
+          ><button data-pair="53,94">整体后移 1 秒</button><button data-pair="55,72">只覆盖中段</button
+          ><button data-pair="85,126">完全错开</button>
+        </div>
+        <p id="readout" style="margin: 5px 0 17px"></p>
+        <div class="metrics" aria-live="polite">
+          <div>起点绝对误差<strong></strong></div>
+          <div>终点绝对误差<strong></strong></div>
+          <div>预测持续时间<strong></strong></div>
+          <div>区间交并比 IoU<strong></strong></div>
+          <div>逐点 F1<strong></strong></div>
+        </div>
+      </div>
+      <p class="note">
+        图中三条曲线均由公式生成，切换指标只改变曲线。拖动滑块可修改模拟预测。每点代表 0.1
+        秒，区间包含两个端点。IoU 为交集点数除以并集点数，逐点 F1
+        为交集点数的两倍除以两个区间的点数之和。
+      </p>
+    </section>
+    <section id="method">
+      <small>02 &nbsp; RESEARCH PLAN</small>
+      <h2>研究方案</h2>
+      <p>拟在 TimesNet 的逐点预测基础上，增加两个专门学习起点和终点的分支，检验它们能否减少边界偏移。</p>
+      <div class="route" aria-label="拟采用的模型流程">
+        <div>多变量测量序列<sub>128 个时间步</sub></div>
+        <i>→</i>
+        <div>TimesNet<sub>提取时序特征</sub></div>
+        <i>→</i>
+        <div class="heads"><span>逐点异常概率</span><span>起点概率</span><span>终点概率</span></div>
+        <i>→</i>
+        <div>候选区间评分<sub>起点不晚于终点</sub></div>
+        <i>→</i>
+        <div>异常区间<sub>起点、终点、持续时间</sub></div>
+      </div>
+      <div class="grid">
+        <article>
+          <span class="mono">01 / DATA</span>
+          <h3>核验样本与标注</h3>
+          <p>
+            从 TelecomTS 的 Anomaly Duration
+            任务中筛选起止标注可靠的异常样本，将区间转换为逐时间步标签，检查数据划分及同源样本重叠情况。
+          </p>
+        </article>
+        <article>
+          <span class="mono">02 / MODEL</span>
+          <h3>从逐点预测到边界定位</h3>
+          <p>
+            先复现 TimesNet
+            基线，再尝试增加起点和终点预测分支。联合逐点异常概率与边界得分，选取起止顺序合理的候选区间。
+          </p>
+        </article>
+        <article>
+          <span class="mono">03 / EVALUATION</span>
+          <h3>比较定位误差</h3>
+          <p>
+            在相同测试集上比较逐点 F1、区间 IoU 和起止点误差。按异常持续长度分组，分析允许边界偏移
+            1、2、3 个时间步时的命中率变化。
+          </p>
+        </article>
+      </div>
+    </section>
+    <section id="progress">
+      <small>03 &nbsp; PROGRESS</small>
+      <h2>研究进度</h2>
+      <ol class="steps">
+        <li>课题设计与交互演示<span>已完成</span></li>
+        <li>样本与标签核验<span>下一步</span></li>
+        <li>基线复现与模型改进<span>待开展</span></li>
+        <li>对照实验与误差分析<span>待开展</span></li>
+      </ol>
+      <p class="note">
+        目前仅展示合成信号上的指标计算。完成真实数据实验后，将在此列出有效样本数、数据划分、基线与改进模型的对比结果。
+      </p>
+    </section>
+    <section id="refs">
+      <small>04 &nbsp; RESOURCES</small>
+      <h2>项目资料</h2>
+      <div class="grid">
+        <a href="https://huggingface.co/datasets/AliMaatouk/TelecomTS">TelecomTS 数据集 ↗</a
+        ><a href="https://github.com/Ali-maatouk/TelecomTS">TelecomTS 官方代码 ↗</a
+        ><a href="https://arxiv.org/abs/2210.02186">TimesNet 论文 ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer><span>© 2026 詹林　/　北京交通大学 · 通信工程</span><a href="#top">返回顶部 ↑</a></footer>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      c = $("wave").getContext("2d"),
+      si = Math.sin,
+      exp = Math.exp;
+    c.scale(2, 2);
+    function line(ctx, x, y, X, Y, col, w = 1) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(X, Y);
+      ctx.stroke();
+    }
+    // Animated schematic only. The interactive experiment below uses fixed signals.
+    function renderWave(phase) {
+      c.clearRect(0, 0, 550, 425);
+      for (let i = 0; i < 12; i++) line(c, 22 + i * 39, 329, 108 + i * 39, 199, "#d9e5de");
+      for (let i = 0; i <= 40; i++) {
+        let offset = 87 - 2 * i,
+          base = 203 + i * 3.4;
+        function y(x) {
+          let v = x + i * 0.85 + phase;
+          return (
+            base +
+            11 * si(v * 0.051 + i * 0.04) +
+            5 * si(v * 0.119) -
+            exp(-(((x - 221 - i * 0.56) / 64) ** 2)) *
+              (101 + 48 * si(v * 0.105) + 21 * si(v * 0.24) + 7 * si(x * 0.73 + i * 0.3)) -
+            35 * exp(-(((v - 110) / 30) ** 2)) -
+            27 * exp(-(((x - 369) / 27) ** 2))
+          );
+        }
+        c.beginPath();
+        c.moveTo(offset, base + 40);
+        for (let x = 0; x <= 445; x++) c.lineTo(offset + x, y(x));
+        c.lineTo(offset + 445, base + 40);
+        c.fillStyle = "#f7f9f5";
+        c.fill();
+        for (const [a, b, color] of [
+          [0, 150, "#00726c"],
+          [150, 310, "#db5726"],
+          [310, 445, "#00726c"],
+        ]) {
+          c.beginPath();
+          c.strokeStyle = color;
+          c.lineWidth = 1.15;
+          for (let x = a; x <= b; x++) c.lineTo(offset + x, y(x));
+          c.stroke();
+        }
+      }
+      c.font = "13px monospace";
+      c.textAlign = "center";
+      c.fillStyle = "#b8441c";
+      for (let x of [197, 357]) {
+        c.setLineDash([4, 5]);
+        line(c, x, 37, x, 365, "#be592c");
+        c.setLineDash([]);
+        c.fillText(x === 197 ? "START" : "END", x, 24);
+      }
+      line(c, 197, 39, 357, 39, "#be592c");
+      c.fillText("Δt", 277, 30);
+    }
+    let moving = !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      visible = true,
+      frame = 0,
+      last = 0,
+      phase = 0;
+    function animate(now) {
+      if (now - last > 55) {
+        phase += 0.022;
+        renderWave(8 * si(phase));
+        last = now;
+      }
+      frame = requestAnimationFrame(animate);
+    }
+    function updateMotion() {
+      cancelAnimationFrame(frame);
+      $("motion").textContent = moving ? "Ⅱ　暂停动画" : "▷　播放动画";
+      if (moving && visible && !document.hidden) frame = requestAnimationFrame(animate);
+    }
+    renderWave(0);
+    $("motion").onclick = () => {
+      moving = !moving;
+      updateMotion();
+    };
+    document.addEventListener("visibilitychange", updateMotion);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      updateMotion();
+    }).observe($("wave"));
+    updateMotion();
+    // One-based, inclusive endpoints. Reference [43,84] contains 42 points.
+    let k = 0,
+      s = $("start"),
+      e = $("end"),
+      buttons = document.querySelectorAll(".switch button");
+    function draw() {
+      let a = +s.value,
+        b = +e.value,
+        n = b - a + 1,
+        t = Math.max(0, Math.min(b, 84) - Math.max(a, 43) + 1);
+      s.nextElementSibling.value = a;
+      e.nextElementSibling.value = b;
+      let values = [
+        Math.abs(a - 43) + " 点",
+        Math.abs(b - 84) + " 点",
+        (n / 10).toFixed(1) + " 秒",
+        (t / (42 + n - t)).toFixed(3),
+        ((2 * t) / (42 + n)).toFixed(3),
+      ];
+      $("interval").textContent = "[" + a + ", " + b + "]";
+      const describe = (d) =>
+        d === 0 ? "对齐" : (d < 0 ? "提前" : "推迟") + (Math.abs(d) / 10).toFixed(1) + " 秒";
+      $("readout").textContent =
+        "起点" +
+        describe(a - 43) +
+        "，终点" +
+        describe(b - 84) +
+        "。参考区间共 42 点，预测覆盖其中 " +
+        t +
+        " 点，另有 " +
+        (n - t) +
+        " 点落在参考区间外。";
+      document.querySelectorAll(".metrics strong").forEach((v, i) => (v.textContent = values[i]));
+      let el = $("graph"),
+        w = el.clientWidth,
+        g = el.getContext("2d");
+      el.width = w * 2;
+      el.height = 544;
+      g.scale(2, 2);
+      let dx = (w - 61) / 128,
+        x = (i) => 45 + i * dx;
+      g.font = "12px Arial";
+      g.fillStyle = "#526a6b";
+      g.fillText(["dBm", "dB", "Mbps"][k], 3, 23);
+      for (let i = 0; i <= 4; i++) {
+        let Y = 44 + 38 * i;
+        line(g, 45, Y, w - 16, Y, "#e0e9e7");
+        g.fillText(["−" + (70 + 10 * i), 25 - 10 * i, 80 - 20 * i][k], 4, Y + 4);
+      }
+      g.fillStyle = "#c9e6df99";
+      g.fillRect(x(42), 34, 42 * dx, 166);
+      g.fillStyle = "#69b9a7";
+      g.fillRect(x(42), 206, 42 * dx, 6);
+      g.fillStyle = "#f8b58848";
+      g.fillRect(x(a - 1), 34, n * dx, 166);
+      g.fillStyle = "#e37745";
+      g.fillRect(x(a - 1), 216, n * dx, 6);
+      for (let p of [a - 1, b]) line(g, x(p), 34, x(p), 222, "#cf5a29");
+      g.beginPath();
+      for (let i = 1; i <= 128; i++) {
+        let d = i >= 43 && i <= 84;
+        let y =
+          84 +
+          si(i * (0.18 + 0.03 * k) + k) * 12 +
+          si(i * 1.37 + k) * 7 +
+          si(i * 4.2 + k * 5) * 5 +
+          (d ? 70 + si(i * (0.64 + 0.08 * k) + k) * 13 : 0);
+        g.lineTo(x(i - 0.5), y);
+      }
+      g.strokeStyle = "#006961";
+      g.lineWidth = 2;
+      g.stroke();
+      g.textAlign = "center";
+      g.fillStyle = "#526a6b";
+      for (let i of [1, 32, 64, 96, 128]) g.fillText(i, x(i - 0.5), 241);
+      g.fillText("时间步", w / 2, 263);
+    }
+    s.oninput = () => {
+      if (+s.value > +e.value) e.value = s.value;
+      draw();
+    };
+    e.oninput = () => {
+      if (+e.value < +s.value) s.value = e.value;
+      draw();
+    };
+    buttons.forEach(
+      (btn, i) =>
+        (btn.onclick = () => {
+          k = i;
+          buttons.forEach((v, j) => v.setAttribute("aria-pressed", j === i));
+          draw();
+        }),
+    );
+    document.querySelectorAll("[data-pair]").forEach(
+      (btn) =>
+        (btn.onclick = () => {
+          [s.value, e.value] = btn.dataset.pair.split(",");
+          draw();
+        }),
+    );
+    $("reset").onclick = () => {
+      s.value = 49;
+      e.value = 91;
+      draw();
+    };
+    window.onresize = draw;
+    draw();
+  </script>
+</html>
